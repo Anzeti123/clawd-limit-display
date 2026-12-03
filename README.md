@@ -5,7 +5,7 @@ Figura z zaslonom 1.9" ST7789 (170×320), ki prikazuje porabo Claude limitov
 bridge-a na Raspberry Pi; posodobitve firmware gredo **OTA prek WiFi**.
 
 ```
-Anthropic usage API ──> Pi: tools/pi-bridge (HTTP :8080) <──WiFi── ESP32-C3 ──SPI──> ST7789
+Anthropic usage API ──> Pi: tools/pi-bridge (HTTP :8787) <──WiFi── ESP32-C3 ──SPI──> ST7789
                                                                    (LVGL 9, OTA :80)
 ```
 
@@ -23,7 +23,7 @@ USB na ESP ostane samo za napajanje (in kot rezervni podatkovni kanal, glej spod
    Datoteka ni v gitu. Upošteva se, ko se `sdkconfig` ustvari na novo (če ga že imaš, ga premakni stran).
 2. `idf.py build`
 3. **Prvič po USB** (nova tabela particij): `idf.py -p COMx flash` ali prek Pi-ja z esptool (`@build/flash_args`).
-4. Na Pi-ju: `tools/pi-bridge` kot systemd service (HTTP na portu 8080, samo lokalno omrežje).
+4. Na Pi-ju: `tools/pi-bridge` kot systemd service (HTTP na portu 8787, samo lokalno omrežje).
 
 ## Posodobitve (OTA)
 

@@ -8,10 +8,10 @@ Type=simple
 User=%i
 Environment=CLAWD_CRED_PATH=/home/%i/.claude/.credentials.json
 Environment=CLAWD_POLL_S=180
-# ESP bere http://<pi>:8080/usage prek WiFi (samo lokalno omrežje; porta NE odpiraj navzven)
+# ESP bere http://<pi>:8787/usage prek WiFi (samo lokalno omrežje; porta NE odpiraj navzven)
 Environment=CLAWD_HTTP=1
 Environment=CLAWD_BIND=0.0.0.0
-Environment=CLAWD_PORT=8080
+Environment=CLAWD_PORT=8787
 # Rezervno po USB kablu: odkomentiraj (ESP32-C3 -> /dev/clawd, glej 99-clawd.rules)
 #SupplementaryGroups=dialout
 #Environment=CLAWD_SERIAL=/dev/clawd

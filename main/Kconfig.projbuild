@@ -22,7 +22,7 @@ menu "Clawd display"
 
     config CLAWD_BRIDGE_URL
         string "URL bridge-a na Pi-ju"
-        default "http://rpi4home.local:8080/usage"
+        default "http://rpi4home.local:8787/usage"
         help
             Ime z .local se razresi prek mDNS. Lahko je tudi IP.
 
