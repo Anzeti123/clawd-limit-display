@@ -1,0 +1,40 @@
+menu "Clawd display"
+
+    config CLAWD_WIFI_SSID
+        string "WiFi SSID"
+        default ""
+
+    config CLAWD_WIFI_PASSWORD
+        string "WiFi geslo"
+        default ""
+
+    config CLAWD_WIFI_TX_POWER
+        int "Najvecja moc oddajanja (enota 0.25 dBm)"
+        range 8 84
+        default 34
+        help
+            ESP32-C3 Super Mini se pri polni moci (84 = 21 dBm) pogosto ne poveze
+            (slaba antena/regulator). 34 = 8.5 dBm je preverjeno stabilno.
+
+    config CLAWD_HOSTNAME
+        string "Ime naprave v omrezju (mDNS, brez .local)"
+        default "clawd-display"
+
+    config CLAWD_BRIDGE_URL
+        string "URL bridge-a na Pi-ju"
+        default "http://rpi4home.local:8080/usage"
+        help
+            Ime z .local se razresi prek mDNS. Lahko je tudi IP.
+
+    config CLAWD_POLL_S
+        int "Interval branja bridge-a (s)"
+        range 5 600
+        default 30
+
+    config CLAWD_OTA_TOKEN
+        string "OTA zeton (X-OTA-Token)"
+        default ""
+        help
+            Prazno = OTA onemogocen.
+
+endmenu

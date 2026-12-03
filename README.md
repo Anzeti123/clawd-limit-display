@@ -1,35 +1,68 @@
 # Claude limit display (ESP-IDF)
 
 Figura z zaslonom 1.9" ST7789 (170×320), ki prikazuje porabo Claude limitov
-(5h session in tedenski). ESP32-C3 Super Mini dobi podatke po USB kablu od Raspberry Pi.
+(5h session in tedenski). ESP32-C3 Super Mini bere podatke **prek WiFi** z
+bridge-a na Raspberry Pi; posodobitve firmware gredo **OTA prek WiFi**.
 
 ```
-Pi: tools/pi-bridge  ──USB (serial/JTAG), 1 vrstica JSON──>  ESP32-C3  ──SPI──>  ST7789
-    (OAuth usage endpoint)                                   (esp_lcd + LVGL 9)
+Anthropic usage API ──> Pi: tools/pi-bridge (HTTP :8080) <──WiFi── ESP32-C3 ──SPI──> ST7789
+                                                                   (LVGL 9, OTA :80)
 ```
+
+USB na ESP ostane samo za napajanje (in kot rezervni podatkovni kanal, glej spodaj).
 
 ## Okolje
 
 - ESP-IDF **v5.5.3** (`C:\esp\v5.5.3\esp-idf`), VS Code razširitev *ESP-IDF*
-- Komponente prek Component Managerja (`main/idf_component.yml`): `lvgl/lvgl` 9.x, `espressif/esp_lvgl_port`
-- Nastavitve: `sdkconfig.defaults` (cilj, konzola na USB, LVGL fonti); spreminjaj z `idf.py menuconfig`
+- Komponente (`main/idf_component.yml`): `lvgl/lvgl` 9.x, `espressif/esp_lvgl_port`, `espressif/mdns`
+- Nastavitve: `sdkconfig.defaults` + lokalni `sdkconfig.secrets`; kasneje `idf.py menuconfig` → *Clawd display*
+
+## Prva namestitev
+
+1. `copy sdkconfig.secrets.example sdkconfig.secrets` in vpiši WiFi SSID, geslo in poljuben OTA žeton.
+   Datoteka ni v gitu. Upošteva se, ko se `sdkconfig` ustvari na novo (če ga že imaš, ga premakni stran).
+2. `idf.py build`
+3. **Prvič po USB** (nova tabela particij): `idf.py -p COMx flash` ali prek Pi-ja z esptool (`@build/flash_args`).
+4. Na Pi-ju: `tools/pi-bridge` kot systemd service (HTTP na portu 8080, samo lokalno omrežje).
+
+## Posodobitve (OTA)
+
+```powershell
+idf.py build
+.\tools\ota.ps1                 # -> http://clawd-display.local/ota
+.\tools\ota.ps1 -Target 192.168.1.50
+```
+
+`GET http://clawd-display.local/` vrne verzijo, particijo, RSSI in starost podatkov.
+Nova verzija se potrdi šele, ko pride na WiFi (v 90 s); sicer bootloader vrne prejšnjo (rollback).
+Brez nastavljenega `CLAWD_OTA_TOKEN` OTA ne sprejme ničesar.
 
 ## Struktura
 
 | Pot | Kaj je |
 |---|---|
-| `CMakeLists.txt`, `sdkconfig.defaults` | projekt in privzete nastavitve |
-| `main/idf_component.yml` | odvisnosti (LVGL, esp_lvgl_port) |
-| `main/main.cpp` | `app_main`: zaslon → UI → serijska povezava → zanka osveževanja |
+| `CMakeLists.txt`, `sdkconfig.defaults`, `partitions.csv` | projekt, nastavitve, 2× OTA particija (1.875 MB) |
+| `main/Kconfig.projbuild` | WiFi, URL bridge-a, interval, OTA žeton, moč oddajanja |
+| `main/main.cpp` | zaslon → UI → USB link → WiFi → OTA strežnik → HTTP link → zanka |
 | `main/config/pins.h` | pini, odmik zaslona, invert, zrcaljenje |
 | `main/display/` | SPI + `esp_lcd` ST7789 + osvetlitev (LEDC) + `esp_lvgl_port` |
-| `main/link/` | task, ki bere JSON vrstice z `usb_serial_jtag` |
-| `main/model/usage.h` | podatki, ki jih delita link in UI |
-| `main/ui/` | LVGL zasloni |
-| `tools/pi-bridge/` | Python most za Pi (zdaj HTTP; dodati je treba serijski izhod) |
+| `main/net/wifi.*` | WiFi STA, ponovno povezovanje, mDNS `clawd-display.local` |
+| `main/link/http_link.*` | periodično `GET` z bridge-a (`.local` prek mDNS) |
+| `main/link/serial_link.*` | rezervni kanal: JSON vrstice po USB (`usb_serial_jtag`) |
+| `main/ota/` | HTTP strežnik: `/` stanje, `/ota` posodobitev, potrditev/rollback |
+| `main/model/usage.*` | podatki, razčlenjevanje JSON, skupna shramba |
+| `main/ui/` | LVGL zaslon in fonti (Montserrat + čšž) |
+| `tools/pi-bridge/` | bridge za Pi + systemd service + udev pravilo |
+| `tools/ota.ps1`, `tools/ota.sh` | nalaganje firmware prek WiFi |
 
 LVGL teče v lastnem tasku (esp_lvgl_port). Klice LVGL iz drugih taskov ovij z
 `lvgl_port_lock()` / `lvgl_port_unlock()`.
+
+## ESP32-C3 Super Mini in WiFi
+
+Veliko teh ploščic se pri polni moči oddajanja ne poveže (slaba antena/regulator).
+Privzeto je omejeno na 8.5 dBm (`CLAWD_WIFI_TX_POWER=34`). Če je signal v figuri prešibek,
+poskusi 40–52, ne pa polne moči.
 
 ## Vezava (C3 Super Mini → zaslon)
 
@@ -44,25 +77,17 @@ LVGL teče v lastnem tasku (esp_lvgl_port). Klice LVGL iz drugih taskov ovij z
 | RES | GPIO4 |
 | BLK | GPIO3 |
 
-## Protokol Pi → ESP
+## Protokol (bridge → ESP)
 
-Ena vrstica JSON, zaključena z `\n`:
+HTTP `GET /usage` na bridge-u ali ena vrstica po USB, zaključena z `\n`:
 
 ```json
 {"s5h":34,"s5h_reset_s":8100,"w7d":12,"w7d_reset_s":259200,"age_s":40}
 ```
 
-ESP odgovori `ok` ali `err`. Ob odpiranju porta na Pi-ju nastavi `dtr=False, rts=False`.
+Po USB ESP odgovori `ok` ali `err` (port odpiraj z `dtr=False, rts=False`, sicer se ESP resetira).
 
-## Gradnja in nalaganje
-
-VS Code (ESP-IDF): *Set Espressif Device Target* → esp32c3, nato **Build**, **Flash**, **Monitor**.
-Ukazna vrstica (ESP-IDF PowerShell): `idf.py build flash monitor`
-
-Test brez Pi-ja: v monitorju pošlji zgornjo JSON vrstico.
-
-Če je slika zamaknjena/zrcaljena/negativna: `main/config/pins.h` (`TFT_GAP_*`, `TFT_MIRROR_*`, `TFT_INVERT`).
-Če so barve napačne: `main/display/display.cpp`, `dc.flags.swap_bytes`.
+Če je slika zamaknjena/zrcaljena/negativna: `main/config/pins.h`. Če so barve napačne: `main/display/display.cpp`, `swap_bytes`.
 
 ## CAD / tisk (`cad/`)
 

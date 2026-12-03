@@ -2,7 +2,11 @@ idf_component_register(
     SRCS
         "main.cpp"
         "display/display.cpp"
+        "model/usage.cpp"
         "link/serial_link.cpp"
+        "link/http_link.cpp"
+        "net/wifi.cpp"
+        "ota/ota_server.cpp"
         "ui/ui.cpp"
         "ui/fonts/font_mont_10.c"
         "ui/fonts/font_mont_12.c"
@@ -15,4 +19,12 @@ idf_component_register(
         esp_driver_ledc
         esp_driver_usb_serial_jtag
         esp_timer
+        esp_wifi
+        esp_netif
+        esp_event
+        nvs_flash
+        esp_http_client
+        esp_http_server
+        app_update
+        esp_app_format
 )

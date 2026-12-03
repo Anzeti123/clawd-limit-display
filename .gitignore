@@ -6,3 +6,4 @@ dependencies.lock.bak
 __pycache__/
 _to_delete/
 *.tgz
+sdkconfig.secrets

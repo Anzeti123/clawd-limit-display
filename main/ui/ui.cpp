@@ -148,10 +148,22 @@ void ui_create() {
   lv_label_set_text(lblStatus, "čakam na podatke ...");
 }
 
-void ui_update(const UsageData &d) {
-  if (!d.valid) return;
+static void set_status(const char *txt, uint32_t col) {
+  lv_label_set_text(lblStatus, txt);
+  lv_obj_set_style_text_color(lblStatus, lv_color_hex(col), 0);
+}
+
+void ui_update(const UsageData &d, bool wifiUp, int otaPct) {
+  char buf[48];
+  if (otaPct >= 0) {
+    snprintf(buf, sizeof(buf), "posodabljam %d %%", otaPct);
+    set_status(buf, COL_OK);
+  }
+  if (!d.valid) {
+    if (otaPct < 0) set_status(wifiUp ? "čakam na podatke ..." : "povezujem WiFi ...", COL_DIM);
+    return;
+  }
   const int32_t elapsed = (int32_t)((now_ms() - d.rxMs) / 1000);
-  char buf[40];
 
   // 5h
   const int32_t r5 = d.s5hResetS < 0 ? -1 : std::max<int32_t>(0, d.s5hResetS - elapsed);
@@ -183,11 +195,14 @@ void ui_update(const UsageData &d) {
     lv_obj_add_flag(pill, LV_OBJ_FLAG_HIDDEN);
   }
 
-  // starost podatkov
+  if (otaPct >= 0) return;
+  // starost podatkov in stanje WiFi
   const int32_t age = elapsed + (d.bridgeAgeS > 0 ? d.bridgeAgeS : 0);
-  const bool stale = age > (int32_t)STALE_S;
-  if (stale) snprintf(buf, sizeof(buf), "ZASTARELO (%ld min)", (long)(age / 60));
-  else snprintf(buf, sizeof(buf), "pred %ld s", (long)age);
-  lv_label_set_text(lblStatus, buf);
-  lv_obj_set_style_text_color(lblStatus, lv_color_hex(stale ? COL_CRIT : COL_DIM), 0);
+  if (age > (int32_t)STALE_S) {
+    snprintf(buf, sizeof(buf), "%sZASTARELO (%ld min)", wifiUp ? "" : "ni WiFi, ", (long)(age / 60));
+    set_status(buf, COL_CRIT);
+  } else {
+    snprintf(buf, sizeof(buf), "%spred %ld s", wifiUp ? "" : "ni WiFi, ", (long)age);
+    set_status(buf, COL_DIM);
+  }
 }

@@ -1,7 +1,7 @@
 #pragma once
 #include <stdint.h>
 
-// Zadnji podatki o limitih, kot jih pošlje Pi.
+// Zadnji podatki o limitih, kot jih pošlje Pi (prek WiFi ali USB).
 struct UsageData {
   bool valid = false;        // vsaj en veljaven paket prejet
   float s5h = -1;            // 5h session, porabljeno v %
@@ -14,3 +14,9 @@ struct UsageData {
 };
 
 uint32_t now_ms();
+
+// JSON vrstica/telo od bridge-a -> UsageData. Vrne false, če ni nobenega limita.
+bool usage_parse(const char *json, UsageData &out);
+// Skupna shramba zadnjih podatkov (thread-safe), ne glede na to, od kod pridejo.
+void usage_store(const UsageData &d);
+void usage_get(UsageData &out);
