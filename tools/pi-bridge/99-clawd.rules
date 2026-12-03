@@ -1,0 +1,2 @@
+# ESP32-C3 USB Serial/JTAG -> /dev/clawd
+SUBSYSTEM=="tty", ATTRS{idVendor}=="303a", ATTRS{idProduct}=="1001", SYMLINK+="clawd", GROUP="dialout", MODE="0660"

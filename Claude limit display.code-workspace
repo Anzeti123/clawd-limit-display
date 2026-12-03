@@ -1,0 +1,28 @@
+{
+  "folders": [
+    { "path": "." }
+  ],
+  "settings": {
+    "idf.currentSetup": "C:\\esp\\v5.5.3\\esp-idf",
+    "idf.espIdfPathWin": "C:\\esp\\v5.5.3\\esp-idf",
+    "idf.toolsPathWin": "C:\\Espressif\\tools",
+    "idf.adapterTargetName": "esp32c3",
+    "idf.flashType": "UART",
+    "C_Cpp.default.compileCommands": "${workspaceFolder}/build/compile_commands.json",
+    "C_Cpp.intelliSenseEngine": "default",
+    "files.encoding": "utf8",
+    "files.exclude": {
+      "**/build": true,
+      "**/managed_components": true
+    }
+  },
+  "extensions": {
+    "recommendations": [
+      "espressif.esp-idf-extension",
+      "ms-vscode.cpptools"
+    ],
+    "unwantedRecommendations": [
+      "platformio.platformio-ide"
+    ]
+  }
+}
