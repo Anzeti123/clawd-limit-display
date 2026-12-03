@@ -11,10 +11,11 @@
 // Fonti so generirani (Montserrat + čšž), glej ui/fonts/README.md.
 
 extern "C" {  // fonti so C datoteke
-LV_FONT_DECLARE(font_mont_10);
-LV_FONT_DECLARE(font_mont_12);
-LV_FONT_DECLARE(font_mont_14);
-LV_FONT_DECLARE(font_mont_50);
+LV_FONT_DECLARE(font_mont_16);
+LV_FONT_DECLARE(font_mont_18);
+LV_FONT_DECLARE(font_mont_24);
+LV_FONT_DECLARE(font_mont_26);
+LV_FONT_DECLARE(font_mont_64);
 }
 
 static const uint32_t COL_BG = 0x1A1A1A;
@@ -37,7 +38,7 @@ struct Bar {
   int y, h, tickPad;
 };
 
-static lv_obj_t *lblBig, *lblReset5, *lblPace, *lblPct7, *lblReset7, *lblStatus;
+static lv_obj_t *lblBig, *lblReset5, *lblPct7, *lblReset7, *lblStatus;
 static lv_obj_t *pill, *pillLbl;
 static Bar bar5, bar7;
 
@@ -117,34 +118,35 @@ void ui_create() {
   lv_obj_remove_flag(scr, LV_OBJ_FLAG_SCROLLABLE);
 
   // --- zgoraj: 5h ---
-  label(scr, &font_mont_12, COL_MUTED, X0, 12, "SESSION 5h");
+  label(scr, &font_mont_18, COL_MUTED, X0, 4, "SESSION 5h");
 
   pill = lv_obj_create(scr);
   lv_obj_remove_style_all(pill);
-  lv_obj_set_size(pill, LV_SIZE_CONTENT, 18);
+  lv_obj_set_size(pill, LV_SIZE_CONTENT, 22);
   lv_obj_set_style_radius(pill, LV_RADIUS_CIRCLE, 0);
   lv_obj_set_style_border_width(pill, 1, 0);
   lv_obj_set_style_border_color(pill, lv_color_hex(COL_OK), 0);
   lv_obj_set_style_pad_hor(pill, 9, 0);
-  lv_obj_align(pill, LV_ALIGN_TOP_RIGHT, -X0, 9);
+  lv_obj_align(pill, LV_ALIGN_TOP_RIGHT, -X0, 3);
   pillLbl = lv_label_create(pill);
-  lv_obj_set_style_text_font(pillLbl, &font_mont_12, 0);
+  lv_obj_set_style_text_font(pillLbl, &font_mont_16, 0);
   lv_obj_set_style_text_color(pillLbl, lv_color_hex(COL_OK), 0);
   lv_obj_center(pillLbl);
   lv_obj_add_flag(pill, LV_OBJ_FLAG_HIDDEN);  // pokaže se le, če Pi pošlje "model"
 
-  lblBig = label(scr, &font_mont_50, COL_FG, 10, 42, "--%");
-  lblReset5 = label(scr, &font_mont_14, COL_FG, 150, 38, "");
-  lblPace = label(scr, &font_mont_12, COL_MUTED, 150, 60, "");
-  bar5 = make_bar(scr, 90, 12, 4);
+  // velika številka levo, čas do reseta desno (poravnano na isto osnovnico)
+  lblBig = label(scr, &font_mont_64, COL_FG, 9, 30, "--%");
+  label(scr, &font_mont_18, COL_MUTED, 192, 30, "reset čez");
+  lblReset5 = label(scr, &font_mont_26, COL_FG, 192, 50, "");
+  bar5 = make_bar(scr, 86, 14, 4);  // bela črta = kje bi bil ob enakomerni porabi
 
   // --- spodaj: teden ---
-  label(scr, &font_mont_12, COL_MUTED, X0, 121, "TEDEN");
-  lblPct7 = label(scr, &font_mont_14, COL_FG, 64, 117, "--%");
-  lblReset7 = label_right(scr, &font_mont_12, COL_MUTED, 121);
-  bar7 = make_bar(scr, 139, 6, 3);
+  label(scr, &font_mont_18, COL_MUTED, X0, 112, "TEDEN");
+  lblPct7 = label(scr, &font_mont_24, COL_FG, 84, 107, "--%");
+  lblReset7 = label_right(scr, &font_mont_18, COL_MUTED, 112);
+  bar7 = make_bar(scr, 138, 8, 3);
 
-  lblStatus = label_right(scr, &font_mont_10, COL_DIM, 156);
+  lblStatus = label_right(scr, &font_mont_16, COL_DIM, 152);
   lv_label_set_text(lblStatus, "čakam na podatke ...");
 }
 
@@ -171,11 +173,8 @@ void ui_update(const UsageData &d, bool wifiUp, int otaPct) {
   if (d.s5h < 0) snprintf(buf, sizeof(buf), "--%%");
   else snprintf(buf, sizeof(buf), "%d%%", (int)(d.s5h + 0.5f));
   lv_label_set_text(lblBig, buf);
-  fmt_duration(buf, sizeof(buf), "reset čez ", r5);
-  lv_label_set_text(lblReset5, buf);
-  if (f5 < 0) buf[0] = '\0';
-  else snprintf(buf, sizeof(buf), "čas okna: %d %%", (int)(f5 * 100 + 0.5f));
-  lv_label_set_text(lblPace, buf);
+  fmt_duration(buf, sizeof(buf), "", r5);
+  lv_label_set_text(lblReset5, r5 < 0 ? "--" : buf);
   set_bar(bar5, d.s5h, f5);
 
   // teden

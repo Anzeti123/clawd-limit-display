@@ -8,10 +8,11 @@ idf_component_register(
         "net/wifi.cpp"
         "ota/ota_server.cpp"
         "ui/ui.cpp"
-        "ui/fonts/font_mont_10.c"
-        "ui/fonts/font_mont_12.c"
-        "ui/fonts/font_mont_14.c"
-        "ui/fonts/font_mont_50.c"
+        "ui/fonts/font_mont_16.c"
+        "ui/fonts/font_mont_18.c"
+        "ui/fonts/font_mont_24.c"
+        "ui/fonts/font_mont_26.c"
+        "ui/fonts/font_mont_64.c"
     INCLUDE_DIRS "."
     REQUIRES
         esp_lcd
